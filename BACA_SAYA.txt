@@ -1,0 +1,210 @@
+PETUALANGAN KOTA ANGKA (Godot 4.3 atau lebih baru)
+
+CARA MEMBUKA
+1. Ekstrak ZIP ke folder baru (jangan ditimpa ke proyek lama).
+2. Buka Godot, pilih Import, lalu pilih file project.godot.
+3. Tunggu proses impor aset selesai, lalu tekan F5.
+
+ISI
+scripts/main.gd       : peta kota, pilih pos, ringkasan, progres, suara
+scripts/adegan.gd     : kerangka bersama semua zona (HUD, tombol KEMBALI/BANTUAN/PETUNJUK, BACAKAN)
+scripts/batu.gd       : Kelas 1, Lembah Angka (ketuk batu pijakan)
+scripts/kereta.gd     : Kelas 2, Kota Kereta (pilih gerbong, isi peti bintang)
+scripts/dapur.gd      : Kelas 3, Dapur Pecahan
+scripts/pilih_pos_dapur.gd : layar Pilih Pos Kelas 3 (lapisan desain)
+scripts/layar_menu.gd : layar Pengaturan dan Toko (gaya sama dengan Pilih Pos)
+scripts/soal.gd       : soal Kelas 1 dan 2
+scripts/soal_dapur.gd : materi Kelas 3
+assets/               : peta, latar, font, dan efek suara
+
+PERUBAHAN TERBARU
+- Efek suara kereta: kereta_tiba.wav (peluit, chuff melambat, rem, uap) dan kereta_pergi.wav (uap, peluit, chuff makin cepat) di Kelas 2.
+- Pos 1 Kelas 3: jawaban salah kini disertai umpan balik visual (piring kelebihan merah, kue contoh meluncur ke piring).
+- Pos 1 Kelas 3: soal diacak setiap main (soal_dapur.gd, acak_bagi), urut mudah ke sulit.
+- Layar Pilih Pos Kelas 3 (latar bersih tajam: assets/ui/k3/latar.png) kini memakai gambar desain (assets/ui/k3/*.png, dipotong per lapisan) lewat
+  scripts/pilih_pos_dapur.gd, dengan animasi dan suara yang sama seperti Kelas 1 dan 2.
+- Tupai Zona Kelas 2 disamakan dengan Kelas 1 (gambar, ukuran, dan posisi).
+- Kelas 1: tiap pilihan jawaban menjadi batu besar di sungai. Batu benar membuat
+  tupai menyeberang, batu salah tenggelam.
+- Kelas 2: soal biasa memakai gerbong. Soal perkalian ("jenis":"kelompok") memakai
+  peti bintang: anak mengisi tiap peti sama banyak, lalu menghitung totalnya.
+- Pembagian dikeluarkan dari soal Kelas 2 (dipelajari di Kelas 3).
+- Tombol bawah seragam di semua zona: KEMBALI, BANTUAN, PETUNJUK (tombol HELP/HINT
+  bawaan gambar dapur ditutup).
+- Tombol BACAKAN membacakan soal memakai suara perangkat (jika ada suara bahasa Indonesia).
+- Judul tiap soal menampilkan kemajuan, misalnya "SOAL 3 DARI 5".
+- Hapus fungsi soal lama yang tidak terpakai di main.gd.
+
+GAMBAR LATAR BUATAN SENDIRI (opsional)
+Latar sungai dan stasiun saat ini digambar dengan kode. Untuk memakai ilustrasi sendiri,
+simpan PNG berukuran 1376 x 768 (tanpa tombol, tanpa tulisan) dengan nama:
+  assets/latar_sungai.png   (Kelas 1)
+  assets/latar_kereta.png   (Kelas 2)
+Gambar akan otomatis dipakai setelah Godot selesai mengimpornya.
+Sisakan area kosong: papan soal di atas tengah, batu di tengah, tombol di bawah.
+
+MENAMBAH SOAL
+Kelas 1 dan 2: ubah scripts/soal.gd. Untuk peti bintang gunakan
+  {"jenis":"kelompok","q":"...","visual":"3 × 4 = ?","peti":3,"isi":4,"opts":[...],"a":"12","hint":"..."}
+  (maksimum 6 peti dan 6 bintang per peti).
+Kelas 3: ubah scripts/soal_dapur.gd.
+
+PEMBARUAN KELAS 1 (TAMPILAN SESUAI DESAIN)
+- Latar Kelas 1 sekarang assets/latar_sungai.png, dibuat dari gambar desain terbaru (rumah pohon, jembatan, sungai,
+  papan kayu, jalur batu, tombol KEMBALI / HELP / HINT sudah ada di gambar).
+- Tupai loncat ke batu di depannya jika jawaban benar, dan mundur ke batu di belakangnya jika salah.
+  Ada 9 batu; posisi tupai tersimpan antar-soal dan direset saat pos dimulai (Batu.posisi di batu.gd).
+- Tombol pada gambar (panah, KEMBALI, HELP, HINT) memakai hotspot transparan di scripts/batu.gd.
+- Untuk kualitas lebih tajam, ganti latar_sungai.png dengan versi resolusi 1376 x 768 yang bersih
+  (angka bintang/piala, tulisan papan, angka batu, dan tupai dikosongkan). Posisi batu ada di konstanta BATU.
+
+PEMBARUAN KELAS 1 (v4, ASET DARI SHEET DESAIN)
+- Latar bersih: assets/latar_sungai.png (tanpa tupai/tombol/tulisan, jadi tidak ada lagi area burem saat tupai loncat).
+- Sprite di assets/ui/: tupai_diam, tupai_senang, papan, chip_bintang, chip_piala, btn_kembali, btn_help, btn_hint.
+- 8 batu. Posisi batu, tombol, papan, dan chip ada di konstanta atas scripts/batu.gd.
+
+PEMBARUAN KELAS 1 (v5)
+- Dari sheet desain hanya latarnya yang dipakai (assets/latar_sungai.png). Tupai tetap assets/tupai.png,
+  HUD/tombol/papan digambar dengan kode seperti zona lain.
+- Animasi baru di scripts/batu.gd: banner dan papan masuk, pilihan muncul bergantian, tupai bergoyang saat diam,
+  jongkok dan meregang saat loncat, riak air dan bintang saat mendarat, batu tujuan berkedip, kilau air,
+  tupai memerah dan tombol bergetar saat salah.
+
+PEMBARUAN KELAS 1 (v5: ANIMASI, FONT ANGKA, PAPAN LEBIH BESAR)
+- Font angka: assets/font/ComicRelief-Bold.ttf (lisensi OFL, lihat OFL_ComicRelief.txt), dipakai untuk angka batu, papan, chip, dan tombol jawaban.
+- Papan soal diperbesar; ukuran huruf angka/buah menyesuaikan otomatis agar sebesar mungkin.
+- Animasi (semua di scripts/batu.gd, fungsi _animasi_masuk dan sekitarnya): banner meluncur, tombol jawaban dan angka batu muncul bergantian,
+  papan tumbuh lalu bergoyang, tupai bernapas, lompat dengan jongkok/regang/mendarat, riak air, percikan bintang, kilau di air,
+  angka batu tujuan berdenyut, tombol bergoyang saat salah, angka bintang/piala membesar saat berubah, tombol membesar saat disentuh.
+
+PEMBARUAN KELAS 1 (v6: FONT, PAPAN, HUD, ANGKA BATU)
+- Font baru: Lilita One (assets/font/LilitaOne-Regular.ttf, lisensi OFL, lihat OFL_LilitaOne.txt). Dipakai untuk seluruh teks zona Kelas 1
+  (soal, tombol jawaban, angka batu, papan, chip, tombol bawah). Font Comic Relief yang lama dihapus.
+- Papan soal digambar ulang dengan kode (vektor): muka kayu tiga lembar, paku, tiang, gundukan rumput, dan bunga. Tepinya tajam di semua
+  ukuran layar, tidak ada lagi potongan gambar yang kasar. Teks papan selalu dibungkus pada lebar muka papan.
+- Chip bintang dan piala digambar ulang dengan kode (class ChipHud di scripts/batu.gd). Bintang dan piala tampil utuh, tidak terpotong,
+  dan angka 3 digit tetap muat. Tombol "+" hijau yang tidak berfungsi dihapus.
+- Angka pada batu digambar langsung (class AngkaGambar) tepat di tengah permukaan atas tiap batu. Posisi dan ukurannya ada di konstanta
+  PUSAT_ANGKA dan UKURAN_ANGKA (diukur dari latar_sungai.png; selisih dari pusat kurang dari 2 piksel).
+  Jika latar diganti, ubah PUSAT_ANGKA saja.
+- Tombol bawah KEMBALI / BANTUAN / PETUNJUK digambar dengan kode (menggantikan gambar tombol yang bertuliskan HELP / HINT), sehingga bahasanya
+  seragam dan fontnya sama. File btn_*.png, chip_*.png, papan.png di assets/ui/ tidak dipakai lagi dan boleh dihapus.
+- project.godot: anti-aliasing 2D (MSAA 2x) diaktifkan agar tepi bentuk gambar-kode halus.
+
+PEMBARUAN KELAS 1 (v7: LAYAR PILIH POS TANTANGAN)
+- Layar "Pilih Pos Tantangan" Zona Kelas 1 dibuat ulang sesuai desain: judul papan kayu, gulungan keterangan, tiga kartu
+  (POS 1 hijau, POS 2 oranye, POS 3 ungu) dengan foto dan papan "1 +", "5 -", "8 x", tombol MULAI POS, tupai di kiri bawah,
+  dan tombol KEMBALI KE PETA di tengah bawah.
+- File baru: scripts/pilih_pos.gd (semua digambar dengan kode). Foto kartu: assets/ui/foto_pos1.png sampai foto_pos3.png
+  (potongan dari latar_sungai.png, boleh diganti dengan gambar 588 x 300 sendiri).
+- Pos pertama yang belum selesai bercahaya kuning. Pos yang sudah selesai menampilkan "Terbaik n/5".
+- Teks keterangan (DESKRIPSI) dan nama pos ada di konstanta atas pilih_pos.gd.
+- main.gd: _show_stages(1) memanggil _show_stages_kelas1(). Kelas 2 dan 3 tidak berubah.
+
+PEMBARUAN v8 (PILIH POS, ANIMASI, TRANSISI AWAN)
+- Jarak kartu Pilih Pos Kelas 1 diperbaiki (sebelumnya kartu saling menimpa). Posisi di KARTU_X, pilih_pos.gd.
+- Tampilan lebih modern: tepi layar sedikit digelapkan, tombol berkilau, bayangan lebih lembut, kartu terangkat saat disentuh
+  dan seluruh kartu bisa diketuk untuk memulai pos.
+- Animasi masuk: chip, papan judul, gulungan, kartu (bergantian), tupai, dan tombol KEMBALI; setelah itu kartu melayang pelan,
+  bintang judul berkilau, kilat dan cahaya pos aktif berdenyut, tupai melambai.
+- Transisi awan (scripts/awan.gd): awan menutup lalu menyibak setiap pindah halaman (peta, pilih pos, soal, hasil, pengaturan, dll)
+  dan saat game dibuka. Soal ke soal berikutnya memakai awan yang lebih cepat. Pengaturan musik/suara tidak memakai awan.
+  Logika ada di main.gd: _lewat_awan() dan _jalankan_awan().
+
+PEMBARUAN v9 (ANIMASI PETA START + EFEK SUARA)
+- Peta kota (layar start): lapisan efek baru scripts/efek_peta.gd: partikel emas melayang, kilau berjalan di judul,
+  kilau piala, cincin ketuk di papan Kelas 1/2/3, cahaya berdenyut di tombol MAIN. Peta memperbesar lalu mundur halus
+  saat awan menyibak, angka bintang dan piala menghitung naik. Ketuk tupai di peta untuk membuatnya melompat.
+- Efek suara baru (assets/suara/): awan_tutup, awan_buka, muncul, sapa, kilau, hover, mulai, kembali.
+  Dipakai pada transisi awan, animasi masuk Pilih Pos, hover dan ketuk tombol/kartu, serta kilau di peta.
+  Daftar nama suara ada di NAMA_SFX (main.gd). Jumlah pemutar efek dinaikkan dari 5 ke 8.
+- Setelah membuka proyek, tunggu Godot mengimpor 8 file WAV baru sebelum menekan F5.
+
+PEMBARUAN v10 (LOMPATAN TUPAI, ISI PAPAN, AWAN, PENGATURAN, TOKO)
+- Tupai: satu pos hanya punya 5 soal, jadi dulu tupai paling jauh hanya sampai batu ke-5 (walau ada 8 batu). Sekarang pada SOAL TERAKHIR,
+  jawaban benar membuat tupai terus melompat batu demi batu sampai batu paling ujung (batu 8), lalu ada percikan bintang besar.
+  Soal sebelumnya tetap maju satu batu; jawaban salah tetap mundur satu batu. Kode: _move_to dan _tambah_loncat di batu.gd;
+  main.gd mengisi Batu.soal_ke dan Batu.soal_total sebelum zona dibuat.
+- Papan soal: isi papan (buah, angka, tanda + - x =) sekarang ditata oleh class IsiPapan di batu.gd. Tiap emoji/kata menjadi satu atom,
+  ukuran huruf dipilih yang terbesar yang masih muat, baris dibungkus dan diseimbangkan, dan area isi dipotong (clip) di muka papan,
+  jadi tidak bisa lagi keluar papan. Persamaan (mis. 24 + 13 = ?) ditampilkan satu baris bila hurufnya masih cukup besar.
+  Area isi: UKURAN_TEKS_PAPAN di atas batu.gd.
+- Awan: sekarang hanya muncul saat game dibuka dan saat memilih zona dari peta (tombol Kelas 1/2/3 dan MAIN).
+  Halaman lain (peta, soal, hasil, pengaturan, toko, kembali dari pilih pos) berpindah langsung tanpa awan.
+  Di main.gd: _show_stages(grade, dari_peta). Hanya pemanggilan dari peta yang memakai awan.
+- Pengaturan dan Toko: dibuat ulang di scripts/layar_menu.gd dengan latar peta buram, papan judul kayu, panel krim, font Lilita One,
+  tombol kilap, tupai, dan animasi masuk, sama dengan layar Pilih Pos.
+  Pengaturan: baris Musik / Efek Suara / Layar Penuh dengan sakelar NYALA-MATI (seluruh baris bisa diketuk),
+  tombol PANDUAN dan HAPUS PROGRES membuka dialog di layar yang sama (tidak pindah halaman lagi).
+  Toko: 6 kartu barang bertanda SEGERA (belum bisa dibeli) dan gelembung ucapan tupai. Daftar barang ada di konstanta BARANG.
+- Setelah membuka proyek, biarkan Godot selesai mengimpor sebelum menekan F5.
+- Perbaikan v10b: teks di Pengaturan dan Toko tidak lagi bergeser keluar kotak (pembungkus teks label dinyalakan setelah ukuran label ditetapkan; label satu baris tidak dibungkus).
+
+PEMBARUAN v11 (LAYAR PILIH POS KELAS 2 = DESAIN + ANIMASI KELAS 1)
+- Layar "Pilih Pos Tantangan" Zona Kelas 2 memakai gambar desain, dipotong menjadi lapisan di assets/ui/k2/:
+  latar (bersih), header (judul), chip_bintang, chip_piala, kartu1..3, tupai, kilat, kembali.
+  Angka bintang/piala dan teks "5 soal" sudah dikosongkan dari gambar; angka dan teks itu digambar kode.
+- Kode: scripts/pilih_pos_desain.gd. Posisi lapisan ada di konstanta R_* (piksel gambar desain 1672 x 941).
+- Animasi dan suara sama seperti Kelas 1: chip, judul, kartu (bergantian), tupai, dan tombol KEMBALI masuk bergantian;
+  kartu melayang pelan dan membesar saat disentuh; kartu pos aktif bercahaya kuning berdenyut; tupai melambai; kilat berdenyut;
+  bintang judul berkilau. Suara: sapa, lompat, muncul, kilau, hover, mulai, kembali (memakai pemutar yang sama di main.gd).
+- Seluruh kartu dan tombol MULAI POS bisa diketuk; teks info menjadi "Terbaik n/5" setelah pos selesai.
+- Kelas 1 tetap memakai scripts/pilih_pos.gd. main.gd: _show_stages_bergambar(grade) memilih keduanya.
+- Setelah membuka proyek, biarkan Godot selesai mengimpor gambar baru sebelum menekan F5.
+
+PEMBARUAN v11d (LATAR ZONA KELAS 2)
+- Latar baru (taman kota dengan jembatan, air terjun, dan sekolah) dipakai di dua tempat:
+  assets/ui/k2/latar.png (layar Pilih Pos, 1672 x 941) dan assets/latar_kereta.png (layar soal Kelas 2, 1376 x 768).
+- Untuk mengembalikan latar soal Kelas 2 ke gambar kode lama, hapus assets/latar_kereta.png (dan file .import-nya).
+- v11e: potongan tupai di assets/ui/k2/tupai.png dibuat ulang lebih rapi (tanpa sisa latar lama, kepala dan mata utuh).
+
+PEMBARUAN v12 (MEKANIK ZONA KELAS 2: KERETA PERKALIAN + PASAR MINI)
+- Latar baru yang tajam: assets/latar_stasiun.png (1672 x 941, ditampilkan 1376 x 768, tanpa kereta/tulisan/tombol).
+  Semua layar soal Kelas 2 memakainya. Jika belum terimpor, otomatis memakai assets/latar_kereta.png.
+- File baru:
+  scripts/gambar_k2.gd   : gambar vektor + seret-lepas (Dasar): Lokomotif, Gerbong, Peti, PapanLebar, Koin, Kantong,
+                           BalokAngka, Lapak, Barang, LabelHarga, Nampan, Rak, Alas.
+  scripts/zona_kelas2.gd : kerangka bersama (HUD, banner, papan lebar, tupai, tombol bawah, uap, animasi masuk).
+  scripts/pasar.gd       : soal "bayar" dan "urut".
+  scripts/kereta.gd      : ditulis ulang (soal "pilih" dan "kelompok").
+- Kereta Perkalian: lokomotif dengan cerobong mengepulkan uap (diam, saat semua gerbong penuh, dan saat jawaban benar),
+  roda berputar, kereta masuk dari kanan dan berangkat ke kiri. Gerbong muatan kosong (zona taruh) 1-10 buah,
+  lebarnya menyesuaikan. Peti kayu berisi 2-6 bintang dapat diseret (atau diketuk) ke gerbong; seret keluar untuk memindah.
+  Setelah semua gerbong penuh, anak memilih jumlah semua bintang.
+- Pasar Mini: barang (buku, tas, boneka, apel, jeruk) berlabel harga. Persediaan koin satuan (1) dan kantong puluhan (10)
+  tak terbatas: seret atau ketuk ke nampan. Kotak JUMLAH UANG menampilkan puluhan dan satuan. Tombol BAYAR memeriksa;
+  10 koin atau lebih diminta ditukar dengan 1 kantong.
+- Balok Angka: tiap kartu bilangan berisi balok ratusan (biru), puluhan (hijau), satuan (oranye). Seret ke rak untuk
+  mengurutkan (naik/turun), tukar tempat dengan menyeret ke kotak terisi, lalu tekan PERIKSA.
+- Format soal baru (scripts/soal.gd, Kelas 2):
+  {"jenis":"kelompok","q":"...","visual":"3 × 4 = ?","peti":3,"isi":4,"opts":[...],"a":"12","hint":"..."}   (peti 1-10, isi maks 6)
+  {"jenis":"bayar","q":"...","visual":"BUKU 34","barang":"buku","harga":34,"hint":"..."}                  (harga 1-99)
+  {"jenis":"urut","q":"...","visual":"TERKECIL ke TERBESAR","angka":[28,52,35],"arah":"naik","hint":"..."}  (2-4 bilangan)
+  Tanpa "jenis" = soal pilih (ketuk gerbong).
+- main.gd: soal Kelas 2 berjenis bayar/urut memakai Pasar, lainnya memakai Kereta.
+- Setelah membuka proyek, biarkan Godot selesai mengimpor latar_stasiun.png sebelum menekan F5.
+
+PEMBARUAN v14 (LAYAR POS SELESAI SESUAI DESAIN + SUARA HADIAH)
+- Layar hasil (setelah 5 soal) dibuat ulang sesuai gambar desain: scripts/hasil_pos.gd. Menggantikan _show_result lama di main.gd
+  (yang memakai panel dan emoji sehingga teks bisa bertumpuk).
+- Aset hasil potongan desain ada di assets/ui/hasil/: latar.png (tanpa bintang dan teks dinamis), bintang1..5.png, tupai.png.
+  Teks yang berubah (jumlah bintang, hasil benar/salah, angka chip kanan atas) digambar kode dengan font Lilita One.
+- Teks tidak saling menimpa: setiap teks punya kotak sendiri dan otomatis dikecilkan sampai muat (class Teks di hasil_pos.gd).
+  Dua baris hasil memakai ukuran huruf yang sama. Posisi kotak ada di konstanta R_TEKS_1..3 dan angka chip di PUSAT_ANGKA_*.
+- Animasi: layar masuk, teks masuk bergantian, lima bintang muncul satu per satu (angka bintang di chip ikut naik), konfeti,
+  percikan kilau, bintang berdenyut, tupai bernapas. Tombol MAIN LAGI / PILIH POS / KEMBALI KE PETA KOTA bisa diketuk
+  (sorotan putih saat disentuh).
+- Suara baru (assets/suara/): hadiah (fanfare), bintang1..bintang5 (denting naik nada), piala (lonceng prestasi).
+  Lonceng piala hanya berbunyi dan angka piala hanya bertambah bila pos itu baru pertama kali selesai; jika pos diulang,
+  yang terdengar kilau biasa. Daftar nama suara ada di NAMA_SFX (main.gd). Suara selesai.wav lama tidak dipakai lagi.
+- Setelah membuka proyek, biarkan Godot selesai mengimpor 7 file WAV dan 7 gambar baru sebelum menekan F5.
+
+PEMBARUAN v15 (TAMPILAN SOAL KELAS 3 SESUAI DESAIN)
+- Layar soal Kelas 3 (scripts/dapur.gd) memakai gambar desain yang dipotong menjadi aset di assets/ui/k3s/:
+  latar_meja.png (latar bersih, 1677 x 938), piring.png, ambil.png, kue.png, tupai.png (tupai bertopi).
+- Tombol pada gambar (BACAKAN, KEMBALI, BANTUAN, PETUNJUK, CEK JAWABAN) memakai area ketuk transparan.
+  Teks soal, judul, angka bintang/piala, label nampan, jumlah kue, dan gelembung tupai digambar kode (Lilita One).
+- Pos 1: jumlah piring menyesuaikan soal (3-6). Pos 2 dan 3 memakai meja dan papan yang sama.
+  Pos 3: tombol CEK JAWABAN dipakai untuk memeriksa jawaban akhir setelah langkah tersusun.
+- main.gd: tupai Kelas 3 memakai ui/k3s/tupai.png (aksesori Toko tidak dipasang karena sudah bertopi).
+- Setelah membuka proyek, biarkan Godot selesai mengimpor gambar baru sebelum menekan F5.
