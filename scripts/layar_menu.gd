@@ -386,7 +386,10 @@ func setup_profil(bintang: int, piala: int, daftar: Array, aktif: int) -> void:
 		var tambah := func():
 			var nama := isian.text.strip_edges()
 			if nama == "":
-				_goyang(isian)
+				if OS.has_feature("web"):
+					_minta_nama_web(isian, Callable())
+				else:
+					_goyang(isian)
 				return
 			tambah_profil.emit(nama)
 		isian.text_submitted.connect(func(_t: String):
@@ -394,14 +397,20 @@ func setup_profil(bintang: int, piala: int, daftar: Array, aktif: int) -> void:
 			tambah.call())
 		# HP: keyboard layar. Android: tampilkan keyboard dan geser panel ke atas agar kolom nama tidak tertutup.
 		# Browser HP: keyboard layar tidak bisa dimunculkan dari kanvas, jadi nama diminta lewat kotak isian bawaan browser.
-		var web_sentuh := OS.has_feature("web") and DisplayServer.is_touchscreen_available()
+		var web_sentuh := OS.has_feature("web")   # semua browser, termasuk browser HP
 		if web_sentuh:
 			isian.focus_mode = Control.FOCUS_NONE
 			isian.editable = false
 			isian.gui_input.connect(func(e: InputEvent):
-				if e is InputEventMouseButton and e.pressed:
-					_minta_nama_web(isian, tambah))
+				if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed:
+					_minta_nama_web(isian, Callable()))
 		elif DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
+			isian.gui_input.connect(func(e: InputEvent):
+				if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed:
+					isian.grab_focus()
+					if isian.has_method("edit"):
+						isian.call("edit")
+					DisplayServer.virtual_keyboard_show(isian.text, Rect2(), DisplayServer.KEYBOARD_TYPE_DEFAULT, 12))
 			isian.focus_entered.connect(func():
 				DisplayServer.virtual_keyboard_show(isian.text, Rect2(), DisplayServer.KEYBOARD_TYPE_DEFAULT, 12)
 				_geser_panel_keyboard(true))
@@ -431,7 +440,10 @@ func _minta_nama_web(isian: LineEdit, tambah: Callable) -> void:
 	if nama == "":
 		return
 	isian.text = nama.substr(0, 12)
-	tambah.call()
+	if tambah.is_valid():
+		tambah.call()
+	else:
+		tambah_profil.emit(isian.text)
 
 func _geser_panel_keyboard(naik: bool) -> void:
 	if grup_panel == null or not is_inside_tree():
