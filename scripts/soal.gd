@@ -100,7 +100,6 @@ static func acak(kelas: int, pos: int, bank: Array) -> Array:
 
 # ---------- Kelas 1: soal dibuat acak, termasuk soal ketuk (tidak bisa ditebak) ----------
 # Pos 1: bilangan sampai 5. Pos 2: sampai 10 dan 19. Pos 3: sampai 20.
-# Jenis "ketuk": anak mengetuk benda sebanyak yang diminta lalu menekan PERIKSA (scripts/hitung.gd).
 
 const BENDA_K1 := [
 	{"ikon": "🍎", "nama": "apel"}, {"ikon": "🍊", "nama": "jeruk"}, {"ikon": "🍌", "nama": "pisang"},
@@ -108,9 +107,9 @@ const BENDA_K1 := [
 	{"ikon": "🍬", "nama": "permen"}, {"ikon": "🍪", "nama": "kue"},
 ]
 const RESEP_K1 := {
-	1: ["ketuk_hitung", "tambah", "ketuk_kurang", "kurang", "hitung"],
-	2: ["ketuk_hitung", "tambah", "setelah", "ketuk_kurang", "banding"],
-	3: ["tambah", "ketuk_kurang", "kurang", "terkecil", "tambah"],
+	1: ["hitung", "tambah", "kurang", "hitung", "tambah"],
+	2: ["hitung", "tambah", "setelah", "kurang", "banding"],
+	3: ["tambah", "kurang", "terkecil", "tambah", "kurang"],
 }
 
 static func _acak_k1(pos: int) -> Array:
@@ -142,31 +141,6 @@ static func _buat_k1(jenis: String, pos: int, benda_dipakai: Array) -> Dictionar
 	var ikon := str(b["ikon"])
 	var nama := str(b["nama"])
 	match jenis:
-		"ketuk_hitung":
-			var n := _acak_antara(1, 5) if pos == 1 else _acak_antara(5, 9)
-			var total := mini(n + _acak_antara(2, 3), 12)
-			return {"jenis": "ketuk", "topik": "Menghitung", "total": total, "target": n, "ikon": ikon,
-				"q": "Ketuk tepat %d %s. Hitung sambil mengetuk." % [n, nama], "visual": "%s × %d" % [ikon, n],
-				"hint": "Ketuk satu per satu sambil menghitung: 1, 2, 3 ... sampai %d." % n,
-				"penjelasan": "Betul! Kamu mengetuk %d %s." % [n, nama]}
-		"ketuk_kurang":
-			var t := 0
-			var k := 0
-			match pos:
-				1:
-					t = _acak_antara(3, 5)
-					k = _acak_antara(1, t - 1)
-				2:
-					t = _acak_antara(6, 9)
-					k = _acak_antara(2, 4)
-				_:
-					t = _acak_antara(10, 12)
-					k = _acak_antara(3, 6)
-			return {"jenis": "ketuk", "topik": "Pengurangan", "total": t, "target": k, "ikon": ikon,
-				"q": "Ada %d %s. Diambil %d. Ketuk %s yang diambil, lalu hitung sisanya." % [t, nama, k, nama],
-				"visual": "%d − %d = ?" % [t, k],
-				"hint": "Ketuk %d %s yang diambil. Yang tidak diketuk adalah sisanya." % [k, nama],
-				"penjelasan": "Betul! %d − %d = %d. Sisa %d %s." % [t, k, t - k, t - k, nama]}
 		"tambah":
 			var a := 0
 			var c := 0
@@ -194,6 +168,9 @@ static func _buat_k1(jenis: String, pos: int, benda_dipakai: Array) -> Dictionar
 				1:
 					t2 = _acak_antara(3, 5)
 					k2 = _acak_antara(1, t2 - 1)
+				2:
+					t2 = _acak_antara(6, 10)
+					k2 = _acak_antara(2, 5)
 				_:
 					t2 = _acak_antara(12, 20)
 					k2 = _acak_antara(3, 9)
@@ -203,7 +180,7 @@ static func _buat_k1(jenis: String, pos: int, benda_dipakai: Array) -> Dictionar
 				"visual": vis2, "opts": _pilihan(sisa, 1), "a": str(sisa),
 				"hint": "Kurangi %d dari %d. Hitung mundur %d langkah." % [k2, t2, k2]}
 		"hitung":
-			var n2 := _acak_antara(2, 5)
+			var n2 := _acak_antara(2, 5) if pos == 1 else _acak_antara(5, 9)
 			return {"topik": "Menghitung", "q": "Ada berapa %s di gambar?" % nama, "visual": _deret(ikon, n2),
 				"opts": _pilihan(n2, 1), "a": str(n2), "hint": "Hitung %s satu per satu." % nama}
 		"setelah":

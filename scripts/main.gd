@@ -14,7 +14,6 @@ const LayarMenu := preload("res://scripts/layar_menu.gd")
 const LayarMulai := preload("res://scripts/layar_mulai.gd")
 const EfekPeta := preload("res://scripts/efek_peta.gd")
 const HasilPos := preload("res://scripts/hasil_pos.gd")
-const Hitung := preload("res://scripts/hitung.gd")
 const Kereta := preload("res://scripts/kereta.gd")
 const Pasar := preload("res://scripts/pasar.gd")
 const TokoData := preload("res://scripts/toko_data.gd")
@@ -25,7 +24,7 @@ const GAMBAR_LATAR := preload("res://assets/latar_blur.png")
 # Audio dan tupai dimuat saat game berjalan, agar script tetap terbaca
 # walaupun ada file yang belum selesai diimpor
 const FOLDER_SUARA := "res://assets/suara/"
-const NAMA_SFX: Array[String] = ["klik", "seret", "letakkan", "lompat", "benar", "salah", "selesai", "awan_tutup", "awan_buka", "muncul", "sapa", "kilau", "hover", "mulai", "kembali", "hadiah", "bintang1", "bintang2", "bintang3", "bintang4", "bintang5", "piala", "kereta_tiba", "kereta_pergi"]
+const NAMA_SFX: Array[String] = ["klik", "seret", "letakkan", "lompat", "benar", "salah", "selesai", "awan_tutup", "awan_buka", "muncul", "sapa", "kilau", "hover", "mulai", "kembali", "hadiah", "ding", "bintang1", "bintang2", "bintang3", "bintang4", "bintang5", "piala", "kereta_tiba", "kereta_pergi"]
 const FILE_TUPAI := "res://assets/tupai.png"
 const VOLUME_MUSIK := {"peta": -12.0, "soal": -16.0, "peta2": -13.0, "soal2": -17.0, "latar": -12.0} # makin kecil, makin pelan
 const POSISI_TUPAI := Vector2(24, 584)
@@ -234,9 +233,8 @@ func _cek_hadiah_harian() -> void:
 	await get_tree().create_timer(3.4).timeout
 	if not home.visible:
 		return
-	_play("hadiah")
 	_burst_stars(12)
-	_tampil_toast("Hadiah harian: +%d ⭐\nMain berturut-turut: %d hari" % [bonus, beruntun])
+	_tampil_toast("Hadiah harian +%d ⭐\nMain berturut-turut: %d hari" % [bonus, beruntun], 3.2, "🎁", true)
 
 func _buat_tombol_harian() -> void:
 	tombol_harian = Button.new()
@@ -307,37 +305,97 @@ func _tentukan_tantangan() -> void:
 
 func _mulai_harian() -> void:
 	if harian_selesai == _nomor_hari():
-		_tampil_toast("Tantangan hari ini sudah selesai.\nSampai jumpa besok!")
+		_tampil_toast("Tantangan hari ini sudah selesai\nSampai jumpa besok!", 2.6, "✅")
 		return
 	if not _lewat_awan(_mulai_harian):
 		return
 	_tentukan_tantangan()
 	mode_harian = true
 	if harian_topik != "":
-		_tampil_toast("Tantangan hari ini:\nlatihan %s" % harian_topik.to_lower(), 2.6)
+		_tampil_toast("Tantangan hari ini\nLatihan %s" % harian_topik.to_lower(), 2.6, "🎯")
 	else:
 		var nama_pos: String = NAMA_POS_DAPUR[harian_pos - 1] if harian_kelas == 3 else NAMA_POS[harian_pos - 1]
-		_tampil_toast("Tantangan hari ini:\nKelas %d • %s" % [harian_kelas, nama_pos], 2.6)
+		_tampil_toast("Tantangan hari ini\nKelas %d • %s" % [harian_kelas, nama_pos], 2.6, "🎯")
 	_start_stage(harian_kelas, harian_pos)
 
-func _tampil_toast(teks: String, lama: float = 3.2) -> void:
+# Notifikasi kecil berbentuk kapsul: ikon di kiri, judul dan keterangan di kanan (pisahkan dengan "\n").
+# prestasi = true memutar satu bunyi "ding" yang singkat.
+func _tampil_toast(teks: String, lama: float = 3.2, ikon: String = "✨", prestasi: bool = false) -> void:
+	if prestasi:
+		_play("ding")
+	var bagian := teks.split("\n", false, 1)
 	var panel := PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := _style(Color("#fff6dc"), 28, Color("#9a6339"))
-	sb.set_content_margin_all(18)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.09, 0.14, 0.27, 0.94)
+	sb.set_corner_radius_all(44)
+	sb.set_border_width_all(2)
+	sb.border_color = Color(1, 1, 1, 0.18)
+	sb.shadow_color = Color(0, 0, 0, 0.35)
+	sb.shadow_size = 14
+	sb.shadow_offset = Vector2(0, 6)
+	sb.content_margin_left = 14
+	sb.content_margin_right = 34
+	sb.content_margin_top = 12
+	sb.content_margin_bottom = 12
 	panel.add_theme_stylebox_override("panel", sb)
-	var l := _label(teks, 30)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(l)
+	var baris := HBoxContainer.new()
+	baris.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	baris.add_theme_constant_override("separation", 16)
+	panel.add_child(baris)
+	var lingkar := PanelContainer.new()
+	lingkar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lingkar.custom_minimum_size = Vector2(64, 64)
+	var sb_i := StyleBoxFlat.new()
+	sb_i.bg_color = Color("#ffb21e")
+	sb_i.set_corner_radius_all(32)
+	lingkar.add_theme_stylebox_override("panel", sb_i)
+	var emoji := Label.new()
+	emoji.text = ikon
+	emoji.add_theme_font_size_override("font_size", 34)
+	emoji.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	emoji.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	emoji.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lingkar.add_child(emoji)
+	baris.add_child(lingkar)
+	var kolom := VBoxContainer.new()
+	kolom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	kolom.alignment = BoxContainer.ALIGNMENT_CENTER
+	kolom.add_theme_constant_override("separation", 2)
+	baris.add_child(kolom)
+	var font: Font = null
+	if ResourceLoader.exists("res://assets/font/LilitaOne-Regular.ttf"):
+		font = load("res://assets/font/LilitaOne-Regular.ttf") as Font
+	var judul := Label.new()
+	judul.text = bagian[0] if bagian.size() > 0 else ""
+	judul.add_theme_font_size_override("font_size", 30)
+	judul.add_theme_color_override("font_color", Color.WHITE)
+	judul.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if font != null:
+		judul.add_theme_font_override("font", font)
+	kolom.add_child(judul)
+	if bagian.size() > 1:
+		var ket := Label.new()
+		ket.text = bagian[1]
+		ket.add_theme_font_size_override("font_size", 21)
+		ket.add_theme_color_override("font_color", Color("#b8c7ee"))
+		ket.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		kolom.add_child(ket)
 	panel.modulate.a = 0.0
 	fx_layer.add_child(panel)
 	await get_tree().process_frame
-	panel.position = Vector2((size.x - panel.size.x) / 2.0, 100.0)
-	var t := panel.create_tween()
-	t.tween_property(panel, "modulate:a", 1.0, 0.3)
-	t.tween_interval(lama)
-	t.tween_property(panel, "modulate:a", 0.0, 0.5)
-	t.tween_callback(panel.queue_free)
+	var x := (size.x - panel.size.x) / 2.0
+	panel.position = Vector2(x, 60.0)
+	var masuk := panel.create_tween().set_parallel(true)
+	masuk.tween_property(panel, "modulate:a", 1.0, 0.25)
+	masuk.tween_property(panel, "position:y", 104.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	await get_tree().create_timer(0.45 + lama).timeout
+	if not is_instance_valid(panel):
+		return
+	var keluar := panel.create_tween().set_parallel(true)
+	keluar.tween_property(panel, "modulate:a", 0.0, 0.35)
+	keluar.tween_property(panel, "position:y", 70.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	keluar.chain().tween_callback(panel.queue_free)
 
 func _tupai_peta_diketuk() -> void:
 	_play("lompat")
@@ -790,10 +848,7 @@ func _show_question() -> void:
 		1:
 			Batu.soal_ke = question_index
 			Batu.soal_total = tasks.size()
-			if str(tasks[question_index].get("jenis", "pilih")) == "ketuk":
-				adegan = Hitung.new()
-			else:
-				adegan = Batu.new()
+			adegan = Batu.new()
 		2:
 			# Kelas 2: kereta (pilih, kelompok) atau pasar (bayar, urut)
 			var jenis := str(tasks[question_index].get("jenis", "pilih"))
@@ -894,7 +949,7 @@ func _show_result() -> void:
 	_duck_music(3.6)
 	if bonus_harian > 0:
 		await get_tree().create_timer(1.2).timeout
-		_tampil_toast("Tantangan Harian selesai!\n+%d ⭐ bonus" % bonus_harian)
+		_tampil_toast("Tantangan Harian selesai!\nBonus +%d ⭐" % bonus_harian, 3.2, "🏆", true)
 
 # ---------- Efek dan suara ----------
 
@@ -1140,7 +1195,7 @@ func _masuk_permainan() -> void:
 func _sapa_pemain() -> void:
 	await get_tree().create_timer(1.0).timeout
 	if home.visible:
-		_tampil_toast("Halo, %s!" % _nama_aktif(), 1.6)
+		_tampil_toast("Halo, %s!\nSelamat bermain" % _nama_aktif(), 1.8, "👋")
 
 func _show_profil(dari_awal: bool = false) -> void:
 	var kembali_ke: Callable = _show_start if (dari_awal or profil_aktif == 0) else _show_settings
