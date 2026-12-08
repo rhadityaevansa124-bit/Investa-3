@@ -389,13 +389,55 @@ func setup_profil(bintang: int, piala: int, daftar: Array, aktif: int) -> void:
 				_goyang(isian)
 				return
 			tambah_profil.emit(nama)
-		isian.text_submitted.connect(func(_t: String): tambah.call())
+		isian.text_submitted.connect(func(_t: String):
+			isian.release_focus()
+			tambah.call())
+		# HP: keyboard layar. Android: tampilkan keyboard dan geser panel ke atas agar kolom nama tidak tertutup.
+		# Browser HP: keyboard layar tidak bisa dimunculkan dari kanvas, jadi nama diminta lewat kotak isian bawaan browser.
+		var web_sentuh := OS.has_feature("web") and DisplayServer.is_touchscreen_available()
+		if web_sentuh:
+			isian.focus_mode = Control.FOCUS_NONE
+			isian.editable = false
+			isian.gui_input.connect(func(e: InputEvent):
+				if e is InputEventMouseButton and e.pressed:
+					_minta_nama_web(isian, tambah))
+		elif DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
+			isian.focus_entered.connect(func():
+				DisplayServer.virtual_keyboard_show(isian.text, Rect2(), DisplayServer.KEYBOARD_TYPE_DEFAULT, 12)
+				_geser_panel_keyboard(true))
+			isian.focus_exited.connect(func():
+				DisplayServer.virtual_keyboard_hide()
+				_geser_panel_keyboard(false))
 		_tombol(grup_panel, "TAMBAH", Color("#269c63"), Rect2(580, 316, 240, 64), 30, IkonCentang.new(), tambah, "klik")
 	else:
 		_teks_biasa(grup_panel, "Maksimal 4 pemain. Hapus salah satu untuk menambah.", 22, Rect2(20, 322, 800, 50), HORIZONTAL_ALIGNMENT_CENTER, Color("#8a5a34"))
 	_susun_tombol_kembali()
 	_siapkan_menu()
 	call_deferred("_animasi_menu")
+
+var sedang_prompt := false
+
+# Browser HP: tanya nama lewat kotak isian browser (keyboard HP pasti muncul), lalu langsung ditambahkan
+func _minta_nama_web(isian: LineEdit, tambah: Callable) -> void:
+	if sedang_prompt:
+		return
+	sedang_prompt = true
+	await get_tree().process_frame
+	var hasil = JavaScriptBridge.eval("window.prompt('Siapa namamu?', '')", true)
+	sedang_prompt = false
+	if hasil == null:
+		return
+	var nama := str(hasil).strip_edges()
+	if nama == "":
+		return
+	isian.text = nama.substr(0, 12)
+	tambah.call()
+
+func _geser_panel_keyboard(naik: bool) -> void:
+	if grup_panel == null or not is_inside_tree():
+		return
+	var t := create_tween()
+	t.tween_property(grup_panel, "position:y", -300.0 if naik else 150.0, 0.2)
 
 func _dialog_hapus_profil(id: int, nama: String) -> void:
 	var ikon_batal := Batu.IkonTombol.new()

@@ -104,6 +104,7 @@ func _process(delta: float) -> void:
 
 func _ready() -> void:
 	_muat_daftar_profil()
+	_buat_ajakan_putar()
 	_build_page()
 	_build_home()
 	_build_mascot()
@@ -713,6 +714,64 @@ func _masuk_layar_penuh() -> void:
 	if OS.has_feature("web") or OS.has_feature("mobile"):
 		if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN:
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		_kunci_landscape_web()
+
+# Browser HP: kunci layar ke posisi miring. Hanya bisa saat layar penuh, jadi dicoba lagi pada sentuhan berikutnya
+# selama HP masih tegak. (Android APK sudah miring otomatis lewat pengaturan proyek. iPhone tidak mengizinkan kunci ini.)
+func _kunci_landscape_web() -> void:
+	if not OS.has_feature("web"):
+		return
+	var ukuran := DisplayServer.window_get_size()
+	if ukuran.x >= ukuran.y:
+		return
+	JavaScriptBridge.eval("(function(){var e=document.documentElement;var go=function(){if(screen.orientation&&screen.orientation.lock){screen.orientation.lock('landscape').catch(function(){});}};if(document.fullscreenElement||document.webkitFullscreenElement){go();}else if(e.requestFullscreen){e.requestFullscreen().then(go).catch(function(){});}})();", true)
+
+# Ajakan memutar HP bila layar masih tegak
+var ajakan_putar: CanvasLayer
+
+func _buat_ajakan_putar() -> void:
+	if not (OS.has_feature("web") or OS.has_feature("mobile")):
+		return
+	ajakan_putar = CanvasLayer.new()
+	ajakan_putar.layer = 100
+	add_child(ajakan_putar)
+	var latar := ColorRect.new()
+	latar.color = Color("#12204a")
+	latar.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ajakan_putar.add_child(latar)
+	var tengah := CenterContainer.new()
+	tengah.set_anchors_preset(Control.PRESET_FULL_RECT)
+	latar.add_child(tengah)
+	var kolom := VBoxContainer.new()
+	kolom.add_theme_constant_override("separation", 14)
+	tengah.add_child(kolom)
+	var ikon := Label.new()
+	ikon.text = "📱"
+	ikon.add_theme_font_size_override("font_size", 96)
+	ikon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	kolom.add_child(ikon)
+	var judul := Label.new()
+	judul.text = "Putar HP-mu ke samping"
+	judul.add_theme_font_size_override("font_size", 40)
+	judul.add_theme_color_override("font_color", Color.WHITE)
+	judul.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if ResourceLoader.exists("res://assets/font/LilitaOne-Regular.ttf"):
+		judul.add_theme_font_override("font", load("res://assets/font/LilitaOne-Regular.ttf") as Font)
+	kolom.add_child(judul)
+	var ket := Label.new()
+	ket.text = "Game ini dimainkan dengan layar mendatar"
+	ket.add_theme_font_size_override("font_size", 24)
+	ket.add_theme_color_override("font_color", Color("#b8c7ee"))
+	ket.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	kolom.add_child(ket)
+	get_tree().root.size_changed.connect(_segarkan_ajakan_putar)
+	_segarkan_ajakan_putar()
+
+func _segarkan_ajakan_putar() -> void:
+	if ajakan_putar == null:
+		return
+	var ukuran := DisplayServer.window_get_size()
+	ajakan_putar.visible = ukuran.y > ukuran.x
 
 func _toggle_fullscreen() -> void:
 	if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN:
