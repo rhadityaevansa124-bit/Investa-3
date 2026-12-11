@@ -386,24 +386,19 @@ func setup_profil(bintang: int, piala: int, daftar: Array, aktif: int) -> void:
 		var tambah := func():
 			var nama := isian.text.strip_edges()
 			if nama == "":
-				if OS.has_feature("web"):
-					_minta_nama_web(isian, Callable())
-				else:
-					_goyang(isian)
+				_goyang(isian)
+				_fokus_kolom_web()
 				return
+			_hapus_kolom_web()
 			tambah_profil.emit(nama)
 		isian.text_submitted.connect(func(_t: String):
 			isian.release_focus()
 			tambah.call())
 		# HP: keyboard layar. Android: tampilkan keyboard dan geser panel ke atas agar kolom nama tidak tertutup.
-		# Browser HP: keyboard layar tidak bisa dimunculkan dari kanvas, jadi nama diminta lewat kotak isian bawaan browser.
-		var web_sentuh := OS.has_feature("web")   # semua browser, termasuk browser HP
-		if web_sentuh:
-			isian.focus_mode = Control.FOCUS_NONE
-			isian.editable = false
-			isian.gui_input.connect(func(e: InputEvent):
-				if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed:
-					_minta_nama_web(isian, Callable()))
+		# Browser (termasuk browser HP): keyboard layar tidak bisa dimunculkan dari kanvas, jadi di atas kolom ini
+		# ditempel kotak isian HTML yang digambar sama persis dengan gaya game (lihat _pasang_kolom_web).
+		if OS.has_feature("web"):
+			_pasang_kolom_web(isian, tambah)
 		elif DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
 			isian.gui_input.connect(func(e: InputEvent):
 				if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed:
@@ -424,26 +419,205 @@ func setup_profil(bintang: int, piala: int, daftar: Array, aktif: int) -> void:
 	_siapkan_menu()
 	call_deferred("_animasi_menu")
 
-var sedang_prompt := false
+# ---------- Kolom nama di versi web ----------
+# Kanvas game tidak bisa memunculkan keyboard HP. Karena itu di web, tepat di atas kolom nama ditempel
+# kotak isian HTML asli yang digambar seperti kolom game: putih, sudut bulat, tepi krem, huruf Lilita One
+# berwarna cokelat. Posisi, ukuran, kemiringan, dan transparansinya mengikuti kolom game setiap frame,
+# jadi ikut animasi panel masuk, goyangan saat nama kosong, dan geseran panel saat keyboard HP muncul.
+# Kolom game di bawahnya tetap menyimpan teks (dipakai tombol TAMBAH) tetapi tulisannya disembunyikan.
+# Saat layar penuh hanya kanvas yang tampil, jadi kolom HTML disembunyikan dan kolom game dipakai biasa.
 
-# Browser HP: tanya nama lewat kotak isian browser (keyboard HP pasti muncul), lalu langsung ditambahkan
-func _minta_nama_web(isian: LineEdit, tambah: Callable) -> void:
-	if sedang_prompt:
+const JS_KOLOM_NAMA := """
+(function () {
+	if (window.kolomNamaGame) { return; }
+	var el = null;
+	var gaya = null;
+	var fontSiap = false;
+	window.kolomNamaGame = {
+		buat: function (fontB64, onUbah, onKirim, onFokus) {
+			this.hapus();
+			if (fontB64 && !fontSiap) {
+				fontSiap = true;
+				try {
+					var ff = new FontFace('KotaAngkaLilita', 'url(data:font/ttf;base64,' + fontB64 + ')');
+					ff.load().then(function (f) { document.fonts.add(f); }).catch(function () {});
+				} catch (e) {}
+			}
+			gaya = document.createElement('style');
+			gaya.textContent =
+				'#kolom-nama-game{position:fixed;box-sizing:border-box;margin:0;outline:none;z-index:5;' +
+				'background:#fff;color:#59351e;caret-color:#59351e;border-style:solid;border-color:#c9a56a;' +
+				'font-family:KotaAngkaLilita,"Lilita One","Arial Rounded MT Bold",system-ui,sans-serif;font-weight:400;' +
+				'transform-origin:0 0;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;' +
+				'transition:border-color .15s,box-shadow .15s;touch-action:manipulation;}' +
+				'#kolom-nama-game::placeholder{color:rgba(89,53,30,.42);opacity:1;}' +
+				'#kolom-nama-game:focus{border-color:#f0a81c;}' +
+				'#kolom-nama-game::selection{background:rgba(240,168,28,.35);}';
+			document.head.appendChild(gaya);
+			el = document.createElement('input');
+			el.id = 'kolom-nama-game';
+			el.type = 'text';
+			el.maxLength = 12;
+			el.placeholder = 'Ketik nama pemain baru';
+			el.autocomplete = 'off';
+			el.spellcheck = false;
+			el.setAttribute('autocapitalize', 'words');
+			el.setAttribute('autocorrect', 'off');
+			el.setAttribute('enterkeyhint', 'done');
+			el.setAttribute('aria-label', 'Nama pemain baru');
+			el.style.display = 'none';
+			el.addEventListener('input', function () { onUbah(el.value); });
+			el.addEventListener('keydown', function (e) {
+				e.stopPropagation();
+				if (e.key === 'Enter' && !e.isComposing) {
+					e.preventDefault();
+					onKirim(el.value);
+				}
+			});
+			el.addEventListener('keyup', function (e) { e.stopPropagation(); });
+			el.addEventListener('focus', function () {
+				onFokus(true);
+				setTimeout(function () { window.scrollTo(0, 0); }, 60);
+			});
+			el.addEventListener('blur', function () { onFokus(false); });
+			document.body.appendChild(el);
+		},
+		atur: function (x, y, w, h, skala, sudut, alfa, tampil) {
+			if (!el) { return; }
+			if (!tampil) {
+				if (document.activeElement === el) { el.blur(); }
+				el.style.display = 'none';
+				return;
+			}
+			var c = document.getElementById('canvas');
+			var r = c ? c.getBoundingClientRect() : { left: 0, top: 0, width: window.innerWidth };
+			var k = c && c.width ? r.width / c.width : 1;
+			var s = skala * k;
+			el.style.display = 'block';
+			el.style.left = (r.left + x * k) + 'px';
+			el.style.top = (r.top + y * k) + 'px';
+			el.style.width = (w * k) + 'px';
+			el.style.height = (h * k) + 'px';
+			el.style.fontSize = Math.max(16, 30 * s) + 'px';
+			el.style.borderWidth = Math.max(2, 4 * s) + 'px';
+			el.style.borderRadius = (24 * s) + 'px';
+			el.style.padding = '0 ' + (20 * s) + 'px';
+			el.style.boxShadow = document.activeElement === el ? '0 0 0 ' + (5 * s) + 'px rgba(240,168,28,.28)' : 'none';
+			el.style.opacity = alfa;
+			el.style.pointerEvents = alfa > 0.5 ? 'auto' : 'none';
+			el.style.transform = 'rotate(' + sudut + 'rad)';
+		},
+		isi: function (teks) { if (el && el.value !== teks) { el.value = teks; } },
+		fokus: function () { if (el && el.style.display !== 'none') { el.focus(); } },
+		lepas: function () { if (el) { el.blur(); } },
+		hapus: function () {
+			if (el) { el.remove(); el = null; }
+			if (gaya) { gaya.remove(); gaya = null; }
+		}
+	};
+})();
+"""
+
+var kolom_web: LineEdit          # kolom nama game yang sedang ditempeli kotak isian HTML
+var _js_kolom                    # window.kolomNamaGame
+var _cb_web: Array = []          # callback JavaScript harus disimpan agar tidak dibuang
+var _aksi_tambah_web: Callable
+var _kolom_pakai_html := false
+var _kolom_kunci := ""           # posisi terakhir yang dikirim ke browser (agar tidak dikirim ulang tiap frame)
+
+func _pasang_kolom_web(isian: LineEdit, tambah: Callable) -> void:
+	_hapus_kolom_web()
+	JavaScriptBridge.eval(JS_KOLOM_NAMA, true)
+	_js_kolom = JavaScriptBridge.get_interface("kolomNamaGame")
+	if _js_kolom == null:
 		return
-	sedang_prompt = true
-	await get_tree().process_frame
-	var hasil = JavaScriptBridge.eval("window.prompt('Siapa namamu?', '')", true)
-	sedang_prompt = false
-	if hasil == null:
+	kolom_web = isian
+	_aksi_tambah_web = tambah
+	_cb_web = [
+		JavaScriptBridge.create_callback(_web_ubah),
+		JavaScriptBridge.create_callback(_web_kirim),
+		JavaScriptBridge.create_callback(_web_fokus),
+	]
+	var font_b64 := ""
+	if huruf is FontFile and not (huruf as FontFile).data.is_empty():
+		font_b64 = Marshalls.raw_to_base64((huruf as FontFile).data)
+	_js_kolom.buat(font_b64, _cb_web[0], _cb_web[1], _cb_web[2])
+	isian.tree_exiting.connect(_hapus_kolom_web)
+	_kolom_pakai_html = false
+	_pakai_kolom_html(true)
+
+# true: kotak HTML yang menerima ketikan, kolom game hanya latar. false: kolom game dipakai biasa (layar penuh).
+func _pakai_kolom_html(html: bool) -> void:
+	if kolom_web == null or _kolom_pakai_html == html:
 		return
-	var nama := str(hasil).strip_edges()
-	if nama == "":
+	_kolom_pakai_html = html
+	kolom_web.editable = not html
+	kolom_web.focus_mode = Control.FOCUS_NONE if html else Control.FOCUS_ALL
+	var warna_teks := Color(0, 0, 0, 0) if html else COKELAT
+	kolom_web.add_theme_color_override("font_color", warna_teks)
+	kolom_web.add_theme_color_override("font_placeholder_color", Color(0, 0, 0, 0) if html else Color(COKELAT, 0.42))
+	kolom_web.add_theme_color_override("caret_color", warna_teks)
+	if html:
+		kolom_web.release_focus()
+		_js_kolom.isi(kolom_web.text)
+	_kolom_kunci = ""
+
+func _process(_delta: float) -> void:
+	if kolom_web == null or _js_kolom == null:
 		return
-	isian.text = nama.substr(0, 12)
-	if tambah.is_valid():
-		tambah.call()
-	else:
-		tambah_profil.emit(isian.text)
+	var mode_layar := DisplayServer.window_get_mode()
+	var layar_penuh := mode_layar == DisplayServer.WINDOW_MODE_FULLSCREEN or mode_layar == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
+	_pakai_kolom_html(not layar_penuh)
+	var tampil := _kolom_pakai_html and kolom_web.is_visible_in_tree() and dialog_aktif == null
+	var alfa := 1.0
+	var n: Node = kolom_web
+	while n is CanvasItem:
+		alfa *= (n as CanvasItem).modulate.a
+		n = n.get_parent()
+	if alfa < 0.02:
+		tampil = false
+	var xf := get_viewport().get_final_transform() * kolom_web.get_global_transform_with_canvas()
+	var skala := xf.get_scale()
+	var kunci := "%d|%.1f|%.1f|%.2f|%.3f|%.3f" % [int(tampil), xf.origin.x, xf.origin.y, skala.y, xf.get_rotation(), alfa]
+	if kunci == _kolom_kunci:
+		return
+	_kolom_kunci = kunci
+	_js_kolom.atur(xf.origin.x, xf.origin.y, kolom_web.size.x * skala.x, kolom_web.size.y * skala.y,
+		skala.y, xf.get_rotation(), alfa, tampil)
+
+func _web_ubah(args: Array) -> void:
+	if kolom_web != null and not args.is_empty():
+		kolom_web.text = str(args[0]).substr(0, 12)
+
+func _web_kirim(args: Array) -> void:
+	_web_ubah(args)
+	if _js_kolom != null:
+		_js_kolom.lepas()
+	if _aksi_tambah_web.is_valid():
+		_aksi_tambah_web.call_deferred()
+
+func _web_fokus(args: Array) -> void:
+	if args.is_empty():
+		return
+	_kolom_kunci = ""   # gambar ulang bingkai fokus
+	if DisplayServer.is_touchscreen_available():
+		_geser_panel_keyboard(bool(args[0]))
+
+func _fokus_kolom_web() -> void:
+	if _js_kolom != null and _kolom_pakai_html:
+		_js_kolom.fokus()
+
+func _hapus_kolom_web() -> void:
+	if _js_kolom != null:
+		_js_kolom.hapus()
+	_js_kolom = null
+	kolom_web = null
+	_cb_web = []
+	_aksi_tambah_web = Callable()
+	_kolom_pakai_html = false
+
+func _exit_tree() -> void:
+	_hapus_kolom_web()
 
 func _geser_panel_keyboard(naik: bool) -> void:
 	if grup_panel == null or not is_inside_tree():
