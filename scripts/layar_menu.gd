@@ -425,7 +425,8 @@ func setup_profil(bintang: int, piala: int, daftar: Array, aktif: int) -> void:
 # berwarna cokelat. Posisi, ukuran, kemiringan, dan transparansinya mengikuti kolom game setiap frame,
 # jadi ikut animasi panel masuk, goyangan saat nama kosong, dan geseran panel saat keyboard HP muncul.
 # Kolom game di bawahnya tetap menyimpan teks (dipakai tombol TAMBAH) tetapi tulisannya disembunyikan.
-# Saat layar penuh hanya kanvas yang tampil, jadi kolom HTML disembunyikan dan kolom game dipakai biasa.
+# Jika suatu saat kanvas sendiri yang dipenuhkan (hanya kanvas yang tampil), kolom HTML disembunyikan dan kolom game dipakai biasa.
+# main.gd sengaja memenuhkan seluruh halaman (bukan kanvas) di web agar kotak isian ini tetap tampil dan keyboard HP bisa muncul.
 
 const JS_KOLOM_NAMA := """
 (function () {

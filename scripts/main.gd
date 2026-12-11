@@ -666,7 +666,7 @@ func _show_settings() -> void:
 	adegan.buka_laporan.connect(_show_laporan, CONNECT_DEFERRED)
 	adegan.ganti_pemain.connect(_show_profil.bind(false), CONNECT_DEFERRED)
 	adegan.buka_koleksi.connect(_show_koleksi, CONNECT_DEFERRED)
-	var layar_penuh := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+	var layar_penuh := _status_layar_penuh()
 	adegan.setup_pengaturan(total_stars, best.size(), music_on, sound_on, layar_penuh)
 
 # Laporan Belajar: topik diurutkan dari yang paling lemah
@@ -711,20 +711,29 @@ func _input(event: InputEvent) -> void:
 		_masuk_layar_penuh()
 
 func _masuk_layar_penuh() -> void:
-	if OS.has_feature("web") or OS.has_feature("mobile"):
+	if OS.has_feature("web"):
+		# PENTING: di web, DisplayServer.window_set_mode(FULLSCREEN) hanya membuat KANVAS yang penuh. Dalam keadaan itu
+		# semua elemen HTML lain ikut hilang, termasuk kotak isian nama pemain, sehingga keyboard HP tidak bisa muncul.
+		# Karena itu di web yang dipenuhkan adalah seluruh halaman (documentElement), bukan kanvas.
+		_web_layar_penuh(true)
+	elif OS.has_feature("mobile"):
 		if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_FULLSCREEN:
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
-		_kunci_landscape_web()
 
-# Browser HP: kunci layar ke posisi miring. Hanya bisa saat layar penuh, jadi dicoba lagi pada sentuhan berikutnya
-# selama HP masih tegak. (Android APK sudah miring otomatis lewat pengaturan proyek. iPhone tidak mengizinkan kunci ini.)
-func _kunci_landscape_web() -> void:
+func _status_layar_penuh() -> bool:
+	if OS.has_feature("web"):
+		return bool(JavaScriptBridge.eval("!!(document.fullscreenElement||document.webkitFullscreenElement)", true))
+	return DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+
+# Browser: masuk/keluar layar penuh untuk seluruh halaman. Saat masuk, HP yang masih tegak dikunci ke posisi miring
+# (hanya bisa saat layar penuh; iPhone tidak mengizinkan kunci ini dan memang tidak punya layar penuh).
+func _web_layar_penuh(masuk: bool) -> void:
 	if not OS.has_feature("web"):
 		return
-	var ukuran := DisplayServer.window_get_size()
-	if ukuran.x >= ukuran.y:
-		return
-	JavaScriptBridge.eval("(function(){var e=document.documentElement;var go=function(){if(screen.orientation&&screen.orientation.lock){screen.orientation.lock('landscape').catch(function(){});}};if(document.fullscreenElement||document.webkitFullscreenElement){go();}else if(e.requestFullscreen){e.requestFullscreen().then(go).catch(function(){});}})();", true)
+	if masuk:
+		JavaScriptBridge.eval("(function(){var e=document.documentElement;var kunci=function(){if(window.innerHeight>window.innerWidth&&screen.orientation&&screen.orientation.lock){screen.orientation.lock('landscape').catch(function(){});}};if(document.fullscreenElement||document.webkitFullscreenElement){kunci();return;}var minta=e.requestFullscreen||e.webkitRequestFullscreen;if(minta){try{var p=minta.call(e);if(p&&p.then){p.then(kunci).catch(function(){});}else{kunci();}}catch(x){}}})();", true)
+	else:
+		JavaScriptBridge.eval("(function(){var k=document.exitFullscreen||document.webkitExitFullscreen;if((document.fullscreenElement||document.webkitFullscreenElement)&&k){try{var p=k.call(document);if(p&&p.catch){p.catch(function(){});}}catch(x){}}})();", true)
 
 # Ajakan memutar HP bila layar masih tegak
 var ajakan_putar: CanvasLayer
@@ -774,6 +783,9 @@ func _segarkan_ajakan_putar() -> void:
 	ajakan_putar.visible = ukuran.y > ukuran.x
 
 func _toggle_fullscreen() -> void:
+	if OS.has_feature("web"):
+		_web_layar_penuh(not _status_layar_penuh())
+		return
 	if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 	else:
